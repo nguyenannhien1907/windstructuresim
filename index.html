@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Khí Động Tòa Nhà</title>
+<title>Building Aerodynamics</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -79,8 +79,16 @@
   .layout { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
   @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
 
+  .sidebar { display: flex; flex-direction: column; gap: 16px; }
   .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
   .panel h2 { font-family: "JetBrains Mono", monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px; }
+
+  .author-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .author-card h2 { font-family: "JetBrains Mono", monospace; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 12px; }
+  .author-grid { display: grid; grid-template-columns: 76px 1fr; row-gap: 6px; align-items: baseline; font-size: 0.88rem; }
+  .author-key { font-family: "JetBrains Mono", monospace; font-size: 0.8rem; color: var(--muted); }
+  .author-val { color: var(--fg); }
+  .author-val strong { font-weight: 700; }
 
   .field { margin-bottom: 16px; }
   .field:last-child { margin-bottom: 0; }
@@ -95,7 +103,7 @@
   .toggle-row button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 
   .stage { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .stage canvas { display: block; width: 100%; height: 440px; touch-action: none; cursor: grab; }
+  .stage canvas { display: block; width: 100%; height: 480px; touch-action: none; cursor: grab; }
   .stage .hint-overlay { position: absolute; left: 10px; bottom: 10px; font-family: "JetBrains Mono", monospace; font-size: 0.68rem; color: var(--muted); background: rgba(255,255,255,0.75); padding: 4px 8px; border-radius: 6px; pointer-events: none; }
   .legend { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 3px; background: rgba(255,255,255,0.8); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-family: "JetBrains Mono", monospace; font-size: 0.68rem; }
   .legend .bar { width: 100px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #2c7fb8, #78c679, #fee08b, #f46d43, #a50026); }
@@ -130,64 +138,78 @@
 
 <div class="wrap">
   <header class="top">
-    <h1>Khí Động Tòa Nhà — Mô Phỏng Gió 3D</h1>
+    <h1>Building Aerodynamics — 3D Wind Simulation</h1>
     <span class="tag">TCVN 2737:2023 · Shear Building Model</span>
   </header>
 
   <div class="layout">
-    <div class="panel" aria-label="Tham số mô phỏng">
-      <h2>Tham Số Gió</h2>
-      <div class="field">
-        <label for="w0">Áp lực gió cơ sở W₀ <span class="val" id="w0val">1.25 kPa</span></label>
-        <input type="range" id="w0" min="0.55" max="1.55" step="0.05" value="1.25">
-        <div class="hint">Vùng gió I–V theo bản đồ phân vùng TCVN 2737:2023</div>
-      </div>
-      <div class="field">
-        <label for="terrain">Dạng địa hình</label>
-        <select id="terrain">
-          <option value="A">A — biển, bãi trống (α=0.12)</option>
-          <option value="B" selected>B — ven đô, đồng trống (α=0.16)</option>
-          <option value="C">C — đô thị dày đặc (α=0.22)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="floors">Số tầng <span class="val" id="floorsval">30</span></label>
-        <input type="range" id="floors" min="10" max="40" step="1" value="30">
-      </div>
-      <div class="field">
-        <label for="wind">Tốc độ dòng khí (hiển thị)<span class="val" id="windval">1.0×</span></label>
-        <input type="range" id="wind" min="0.2" max="2.2" step="0.1" value="1.0">
+    <div class="sidebar">
+      <div class="panel" aria-label="Simulation parameters">
+        <h2>Wind Parameters</h2>
+        <div class="field">
+          <label for="w0">Basic wind pressure W₀ <span class="val" id="w0val">1.25 kPa</span></label>
+          <input type="range" id="w0" min="0.55" max="1.55" step="0.05" value="1.25">
+          <div class="hint">Wind zones I–V per TCVN 2737:2023 zoning map</div>
+        </div>
+        <div class="field">
+          <label for="terrain">Terrain category</label>
+          <select id="terrain">
+            <option value="A">A — sea, open coast (α=0.12)</option>
+            <option value="B" selected>B — suburban, open fields (α=0.16)</option>
+            <option value="C">C — dense urban area (α=0.22)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="floors">Number of stories <span class="val" id="floorsval">30</span></label>
+          <input type="range" id="floors" min="10" max="40" step="1" value="30">
+        </div>
+        <div class="field">
+          <label for="wind">Airflow speed (visual) <span class="val" id="windval">1.0×</span></label>
+          <input type="range" id="wind" min="0.2" max="2.2" step="0.1" value="1.0">
+        </div>
+
+        <h2 style="margin-top:20px">Display</h2>
+        <div class="field">
+          <div class="toggle-row">
+            <span style="font-size:0.82rem">Wind sway</span>
+            <button id="swayBtn" aria-pressed="true" type="button">On</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="toggle-row">
+            <span style="font-size:0.82rem">Airflow streams</span>
+            <button id="streamBtn" aria-pressed="true" type="button">On</button>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <div class="toggle-row">
+            <span style="font-size:0.82rem">Pressure shading</span>
+            <button id="pressureBtn" aria-pressed="true" type="button">On</button>
+          </div>
+        </div>
       </div>
 
-      <h2 style="margin-top:20px">Hiển Thị</h2>
-      <div class="field">
-        <div class="toggle-row">
-          <span style="font-size:0.82rem">Lắc theo gió</span>
-          <button id="swayBtn" aria-pressed="true" type="button">Bật</button>
-        </div>
-      </div>
-      <div class="field">
-        <div class="toggle-row">
-          <span style="font-size:0.82rem">Luồng khí</span>
-          <button id="streamBtn" aria-pressed="true" type="button">Bật</button>
-        </div>
-      </div>
-      <div class="field" style="margin-bottom:0">
-        <div class="toggle-row">
-          <span style="font-size:0.82rem">Tô màu áp lực</span>
-          <button id="pressureBtn" aria-pressed="true" type="button">Bật</button>
+      <div class="author-card" aria-label="Project author information">
+        <h2>Project Author</h2>
+        <div class="author-grid">
+          <span class="author-key">Name:</span>
+          <span class="author-val"><strong>Nguyen An Nhien</strong></span>
+          <span class="author-key">Born:</span>
+          <span class="author-val">2010</span>
+          <span class="author-key">School:</span>
+          <span class="author-val">Vinschool CP</span>
         </div>
       </div>
     </div>
 
-    <div class="stage" aria-label="Khung cảnh 3D ba phương án tòa nhà">
+    <div class="stage" aria-label="3D view of three building configurations">
       <canvas id="scene"></canvas>
       <div class="legend">
-        <div>Áp lực gió W(z)</div>
+        <div>Wind Pressure W(z)</div>
         <div class="bar"></div>
-        <div class="scale"><span>thấp</span><span>cao</span></div>
+        <div class="scale"><span>low</span><span>high</span></div>
       </div>
-      <div class="hint-overlay">kéo để xoay · cuộn để phóng to</div>
+      <div class="hint-overlay">drag to rotate · scroll to zoom</div>
     </div>
   </div>
 
@@ -195,21 +217,21 @@
 
   <div class="charts">
     <div class="chart-card">
-      <h3>Áp lực gió theo chiều cao</h3>
+      <h3>Wind Pressure vs. Height</h3>
       <svg id="chartPressure" viewBox="0 0 420 260"></svg>
       <div class="leg" id="legPressure"></div>
     </div>
     <div class="chart-card">
-      <h3>Chuyển vị ngang theo chiều cao</h3>
+      <h3>Lateral Displacement vs. Height</h3>
       <svg id="chartDisp" viewBox="0 0 420 260"></svg>
       <div class="leg" id="legDisp"></div>
     </div>
   </div>
 
   <footer class="note">
-    Mô hình đơn giản hóa cho mục đích giáo dục: áp lực gió tính theo <b>W(z) = W₀ × k(z) × c</b> (TCVN 2737:2023, k(z)=2.01·(z/zg)^2α),
-    chuyển vị ngang giải từ hệ <b>[K]{u}={F}</b> (shear building, độ cứng tầng cố định 3.5×10⁵ kN/m, nhịp đón gió 30 m).
-    Luồng khí và biên độ lắc trong cảnh 3D minh họa xu hướng vật lý, không thay cho phân tích CFD hay động lực học kết cấu đầy đủ.
+    Simplified educational model: wind pressure calculated via <b>W(z) = W₀ × k(z) × c</b> (TCVN 2737:2023, k(z)=2.01·(z/zg)^2α),
+    lateral displacement solved from <b>[K]{u}={F}</b> (shear building, fixed story stiffness 3.5×10⁵ kN/m, 30 m windward width).
+    Airflow streams and sway amplitude in the 3D scene illustrate physical trends and do not replace full CFD or structural dynamic analysis.
   </footer>
 </div>
 
@@ -219,9 +241,9 @@
 
   var TERRAIN = { A: { alpha: 0.12, zg: 250 }, B: { alpha: 0.16, zg: 300 }, C: { alpha: 0.22, zg: 400 } };
   var SHAPES = [
-    { key: "square", label: "Vuông sắc cạnh", c: 1.40, color: "#b4432f" },
-    { key: "chamfer", label: "Vát góc 10–15%", c: 1.10, color: "#1c7293" },
-    { key: "round", label: "Bo tròn góc", c: 0.95, color: "#2c6e3f" }
+    { key: "square", label: "Sharp Square", c: 1.40, color: "#b4432f" },
+    { key: "chamfer", label: "10–15% Chamfered", c: 1.10, color: "#1c7293" },
+    { key: "round", label: "Rounded Corners", c: 0.95, color: "#2c6e3f" }
   ];
   var B_WIDTH = 30.0;
   var K_STORY = 3.5e5;
@@ -319,9 +341,9 @@
       if (key === "stream") streamGroup.visible = state.stream;
     });
   }
-  wireToggle("swayBtn", "sway", ["Bật", "Tắt"]);
-  wireToggle("streamBtn", "stream", ["Bật", "Tắt"]);
-  wireToggle("pressureBtn", "pressure", ["Bật", "Tắt"]);
+  wireToggle("swayBtn", "sway", ["On", "Off"]);
+  wireToggle("streamBtn", "stream", ["On", "Off"]);
+  wireToggle("pressureBtn", "pressure", ["On", "Off"]);
   $("w0val").textContent = state.w0.toFixed(2) + " kPa";
   $("floorsval").textContent = state.floors;
   $("windval").textContent = state.windSpeed.toFixed(1) + "×";
@@ -582,18 +604,18 @@
 
   function makeLabel(text, color) {
     var cvs = document.createElement("canvas");
-    cvs.width = 256; cvs.height = 64;
+    cvs.width = 320; cvs.height = 64;
     var ctx = cvs.getContext("2d");
     ctx.fillStyle = "rgba(0,0,0,0)";
-    ctx.fillRect(0, 0, 256, 64);
-    ctx.font = "600 26px 'JetBrains Mono', monospace";
+    ctx.fillRect(0, 0, 320, 64);
+    ctx.font = "600 24px 'JetBrains Mono', monospace";
     ctx.fillStyle = color;
     ctx.textAlign = "center";
-    ctx.fillText(text, 128, 40);
+    ctx.fillText(text, 160, 40);
     var tex = new THREE.CanvasTexture(cvs);
     var mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
     var sprite = new THREE.Sprite(mat);
-    sprite.scale.set(9, 2.3, 1);
+    sprite.scale.set(11, 2.3, 1);
     return sprite;
   }
 
@@ -714,7 +736,7 @@
     renderer.render(scene, camera);
   }
 
-  function fmt(n, d) { return n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function fmt(n, d) { return n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); }
 
   function refreshStats() {
     var row = $("statsRow");
@@ -729,10 +751,10 @@
       card.innerHTML =
         '<div class="name"><span class="dot" style="background:' + s.color + '"></span>' + s.label + "</div>" +
         '<div class="nums">' +
-          '<div class="num"><div class="v">' + fmt(r.topDisp, 0) + '</div><div class="l">mm · chuyển vị đỉnh</div></div>' +
-          '<div class="num"><div class="v">' + fmt(r.baseShear, 0) + '</div><div class="l">kN · lực cắt đáy</div></div>' +
+          '<div class="num"><div class="v">' + fmt(r.topDisp, 0) + '</div><div class="l">mm · top displacement</div></div>' +
+          '<div class="num"><div class="v">' + fmt(r.baseShear, 0) + '</div><div class="l">kN · base shear</div></div>' +
         '</div>' +
-        (pct !== null ? '<div class="d" style="color:' + s.color + '">−' + fmt(pct, 1) + '% so với vuông</div>' : '<div class="d" style="color:var(--muted)">phương án gốc</div>');
+        (pct !== null ? '<div class="d" style="color:' + s.color + '">−' + fmt(pct, 1) + '% vs. square</div>' : '<div class="d" style="color:var(--muted)">baseline configuration</div>');
       row.appendChild(card);
     });
   }
@@ -818,10 +840,10 @@
     var z = state.sim.z;
     lineChart("chartPressure", "legPressure", SHAPES.map(function (s) {
       return { label: s.label, color: s.color, z: z, values: state.sim.results[s.key].p };
-    }), "Áp lực gió W(z) [kPa]");
+    }), "Wind Pressure W(z) [kPa]");
     lineChart("chartDisp", "legDisp", SHAPES.map(function (s) {
       return { label: s.label, color: s.color, z: z, values: state.sim.results[s.key].u };
-    }), "Chuyển vị ngang u(z) [mm]");
+    }), "Lateral Displacement u(z) [mm]");
   }
 
   function refreshAll() {
